@@ -1,4 +1,5 @@
 import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/demo/constants";
+import { today } from "@/lib/time";
 
 /**
  * Which permissions open each dashboard section. Holding any one is enough.
@@ -21,6 +22,14 @@ export const SECTION_ACCESS: Record<string, readonly string[]> = {
   // The assistant's answers include accounts and household dues.
   "/dashboard/assistant": ["finance.access"],
 };
+
+/** Why someone who once had access is kept out. Matches private.role_access() in the database. */
+export type ClosedReason = "term_ended" | "suspended" | "awaiting_approval" | "removed";
+
+/** Today in India as YYYY-MM-DD, compared with a term's last day. */
+export function isTermOver(termEnd: string | null | undefined): boolean {
+  return Boolean(termEnd) && String(termEnd) < today();
+}
 
 export function canOpen(href: string, permissions: readonly string[]): boolean {
   const needed = SECTION_ACCESS[href];

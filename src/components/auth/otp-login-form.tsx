@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, KeyRound, Phone, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { completeSignInAction, demoSignInAction } from "@/app/actions/onboarding";
+import { localTestSignInAction } from "@/app/actions/local-test";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { otpSchema, phoneSchema } from "@/lib/validation/phase1";
@@ -15,9 +16,19 @@ interface OtpLoginFormProps {
   nextPath?: string;
   /** Preview only: office holders whose sign-in can be tried. */
   sampleAccounts?: Array<{ label: string; phone: string }>;
+  /** Development only: a test number that signs in without a code. */
+  localTestPhone?: string;
 }
 
-export function OtpLoginForm({ configured, nextPath = "/dashboard", sampleAccounts = [] }: OtpLoginFormProps) {
+/** Supabase sends at most one code a minute to the same number. */
+const RESEND_SECONDS = 60;
+
+export function OtpLoginForm({
+  configured,
+  nextPath = "/dashboard",
+  sampleAccounts = [],
+  localTestPhone,
+}: OtpLoginFormProps) {
   const router = useRouter();
   const [step, setStep] = React.useState<"phone" | "otp">("phone");
   const [phone, setPhone] = React.useState("");
@@ -26,6 +37,14 @@ export function OtpLoginForm({ configured, nextPath = "/dashboard", sampleAccoun
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
+  const [resendIn, setResendIn] = React.useState(0);
+
+  React.useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
   const normalizedPhone = normalizePhoneE164(phone || "");
 
   async function signInToPreview(number: string) {
@@ -33,6 +52,25 @@ export function OtpLoginForm({ configured, nextPath = "/dashboard", sampleAccoun
     setLoading(true);
     try {
       const res = await demoSignInAction(number);
+      if (!res.ok) {
+        setError(res.error ?? "Could not sign in.");
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setError("Could not sign in. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function signInAsLocalTest() {
+    setError(null);
+    setLoading(true);
+    try {
+      let res = await localTestSignInAction();
+      if (res.ok) res = await completeSignInAction();
       if (!res.ok) {
         setError(res.error ?? "Could not sign in.");
         return;
@@ -62,19 +100,25 @@ export function OtpLoginForm({ configured, nextPath = "/dashboard", sampleAccoun
       return;
     }
 
+    await sendCode(normalizePhoneE164(parsed.data));
+  }
+
+  async function sendCode(number: string) {
+    setError(null);
+    setNotice(null);
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        phone: normalizePhoneE164(parsed.data),
-      });
+      const { error: otpError } = await supabase.auth.signInWithOtp({ phone: number });
 
       if (otpError) {
         setError(otpError.message);
         return;
       }
 
-      setNotice(`A 6-digit verification code was sent to ${normalizePhoneE164(parsed.data)}.`);
+      setNotice(`A 6-digit verification code was sent to ${number}.`);
+      setOtp("");
+      setResendIn(RESEND_SECONDS);
       setStep("otp");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send OTP.");
@@ -144,6 +188,15 @@ export function OtpLoginForm({ configured, nextPath = "/dashboard", sampleAccoun
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {localTestPhone && (
+        <div className="rounded-lg bg-gold-100 p-3 text-sm leading-relaxed text-brand-900">
+          <strong>This computer only.</strong> Your test number needs no code.
+          <Button size="lg" className="mt-3 w-full" disabled={loading} onClick={signInAsLocalTest}>
+            {loading ? "Signing in…" : `Sign in as ${localTestPhone}`}
+          </Button>
         </div>
       )}
 
@@ -217,6 +270,16 @@ export function OtpLoginForm({ configured, nextPath = "/dashboard", sampleAccoun
           <Button type="submit" size="lg" variant="default" className="w-full" disabled={loading}>
             {loading ? "Checking…" : "Sign in"}
             <ShieldCheck className="h-4 w-4" />
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={loading || resendIn > 0}
+            onClick={() => sendCode(normalizedPhone)}
+          >
+            {resendIn > 0 ? `Send again in ${resendIn}s` : "Send again"}
           </Button>
 
           <button

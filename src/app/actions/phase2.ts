@@ -7,7 +7,9 @@ import {
   addDemoHousehold,
   addDemoMember,
   issueDemoDigitalId,
+  getDemoState,
   removeDemoMember,
+  setDemoCommitteeAccess,
   toggleDemoCommitteePermission,
 } from "@/lib/demo/store";
 import {
@@ -250,17 +252,51 @@ export async function togglePermissionAction(
   return { ok: true };
 }
 
+/** Removes or restores a committee member, or changes the last day of their term. */
+export async function setCommitteeAccessAction(
+  committeeId: string,
+  active: boolean,
+  termEnd: string | null
+): Promise<ActionResult> {
+  const auth = await authorize("users.manage");
+  if (!auth.ok) return auth;
+  if (termEnd !== null && !/^\d{4}-\d{2}-\d{2}$/.test(termEnd)) {
+    return { ok: false, error: "Choose a valid date." };
+  }
+
+  if (isSupabaseConfigured()) {
+    const saved = await callFunction<null>("set_committee_access", {
+      p_committee_member_id: committeeId,
+      p_active: active,
+      p_term_end: termEnd,
+    });
+    if (!saved.ok) return saved;
+  } else {
+    const member = getDemoState().committee.find((c) => c.id === committeeId);
+    if (member && member.phone === auth.ctx.userPhone) {
+      return { ok: false, error: "You cannot change your own access. Ask another admin." };
+    }
+    if (!setDemoCommitteeAccess(committeeId, active, termEnd)) {
+      return { ok: false, error: "Committee member not found." };
+    }
+  }
+  revalidatePath("/dashboard/committee");
+  revalidatePath("/dashboard");
+  revalidatePath("/mobile");
+  return { ok: true };
+}
+
 export async function issueDigitalIdAction(
   memberId: string
-): Promise<ActionResult<{ card_number: string; qr_token: string }>> {
+): Promise<ActionResult<{ card_number: string }>> {
   const auth = await authorize("households.manage");
   if (!auth.ok) return auth;
 
   const { masjidId } = auth.ctx;
-  let card: { household_id: string; card_number: string; qr_token: string } | null;
+  let card: { household_id: string; card_number: string } | null;
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
-    const columns = "household_id, card_number, qr_token";
+    const columns = "household_id, card_number";
     const { data: existing } = await supabase
       .from("digital_ids")
       .select(columns)
@@ -287,6 +323,6 @@ export async function issueDigitalIdAction(
   revalidatePath(`/dashboard/households/${card.household_id}`);
   return {
     ok: true,
-    data: { card_number: card.card_number, qr_token: card.qr_token },
+    data: { card_number: card.card_number },
   };
 }

@@ -4,7 +4,7 @@ import { phoneSchema } from "./phase1";
 const name = z.string().trim().min(2, "Name is required.").max(120);
 const text = (label: string, max = 160) =>
   z.string().trim().min(1, `${label} is required.`).max(max);
-const amount = z.number({ invalid_type_error: "Enter an amount." }).positive("Amount must be greater than 0.");
+const amount = z.number({ error: "Enter an amount." }).positive("Amount must be greater than 0.");
 
 export const approvalStatusSchema = z.enum([
   "pending",

@@ -6,22 +6,34 @@ import { useRouter } from "next/navigation";
 import { Check, Plus, ShieldCheck, UserCheck } from "lucide-react";
 import {
   createCommitteeMemberAction,
+  setCommitteeAccessAction,
   togglePermissionAction,
 } from "@/app/actions/phase2";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { isTermOver } from "@/lib/auth/access";
+import { formatDay } from "@/lib/format";
+import { normalizePhoneE164 } from "@/lib/utils";
 import { ALL_PERMISSIONS } from "@/lib/demo/constants";
 import type { DemoCommitteeMember, DemoInvitation } from "@/lib/demo/store";
 
 interface CommitteeManagerProps {
   committee: DemoCommitteeMember[];
+  removed: DemoCommitteeMember[];
   invitations: DemoInvitation[];
   canManageUsers: boolean;
+  ownPhone: string | null;
 }
 
-export function CommitteeManager({ committee, invitations, canManageUsers }: CommitteeManagerProps) {
+export function CommitteeManager({
+  committee,
+  removed,
+  invitations,
+  canManageUsers,
+  ownPhone,
+}: CommitteeManagerProps) {
   const router = useRouter();
   const [showAdd, setShowAdd] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string>(committee[0]?.id ?? "");
@@ -73,6 +85,31 @@ export function CommitteeManager({ committee, invitations, canManageUsers }: Com
     setShowAdd(false);
     router.refresh();
   }
+
+  async function changeAccess(member: DemoCommitteeMember, active: boolean, termEnd: string | null) {
+    setLoading(true);
+    saved(await setCommitteeAccessAction(member.id, active, termEnd));
+    setLoading(false);
+    router.refresh();
+  }
+
+  function handleRemove(member: DemoCommitteeMember) {
+    if (
+      window.confirm(
+        `Remove ${member.full_name} from the committee? They lose access straight away. You can restore them later.`
+      )
+    ) {
+      void changeAccess(member, false, member.term_end);
+    }
+  }
+
+  // Someone whose term is over needs a new last day, so they come back without one.
+  function handleRestore(member: DemoCommitteeMember) {
+    void changeAccess(member, true, isTermOver(member.term_end) ? null : member.term_end);
+  }
+
+  const isOwnEntry = (member: DemoCommitteeMember) =>
+    ownPhone !== null && normalizePhoneE164(member.phone) === normalizePhoneE164(ownPhone);
 
   async function handleToggle(permissionCode: string) {
     if (!selectedMember) return;
@@ -169,7 +206,27 @@ export function CommitteeManager({ committee, invitations, canManageUsers }: Com
                   onChange={(e) => setForm({ ...form, responsibilities: e.target.value })}
                 />
               </div>
-              <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-3">
+              <div className="space-y-1">
+                <Label htmlFor="com-start">Term starts</Label>
+                <Input
+                  id="com-start"
+                  type="date"
+                  value={form.term_start}
+                  onChange={(e) => setForm({ ...form, term_start: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="com-end">Last day of term</Label>
+                <Input
+                  id="com-end"
+                  type="date"
+                  min={form.term_start || undefined}
+                  value={form.term_end}
+                  onChange={(e) => setForm({ ...form, term_end: e.target.value })}
+                />
+                <p className="text-xs text-slate-600">Access stops after this day.</p>
+              </div>
+              <div className="flex items-end justify-end gap-2 sm:col-span-2 lg:col-span-3">
                 <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>
                   Cancel
                 </Button>
@@ -210,13 +267,46 @@ export function CommitteeManager({ committee, invitations, canManageUsers }: Com
                     {m.responsibilities}
                   </p>
                 )}
-                <p className="mt-2 text-xs font-medium text-emerald-700 inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  {m.permissions.length} permission(s) granted
-                </p>
+                {isTermOver(m.term_end) ? (
+                  <p className="mt-2 text-xs font-medium text-amber-800">
+                    Term ended {formatDay(m.term_end!)}. No access.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs font-medium text-emerald-700 inline-flex items-center gap-1">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    {m.permissions.length} permission(s) granted
+                  </p>
+                )}
               </button>
             );
           })}
+
+          {removed.length > 0 && (
+            <div className="space-y-2 pt-3">
+              <p className="text-xs font-semibold text-slate-600">Removed ({removed.length})</p>
+              {removed.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-slate-800">{m.full_name}</span>
+                    <span className="block text-xs text-slate-600">{m.designation}</span>
+                  </span>
+                  {canManageUsers && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={loading}
+                      onClick={() => handleRestore(m)}
+                    >
+                      Restore
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {invitations.length > 0 && (
             <div className="pt-3 space-y-2">
@@ -255,6 +345,40 @@ export function CommitteeManager({ committee, invitations, canManageUsers }: Com
             {!selectedMember ? (
               <p className="text-sm text-slate-500">Select a committee member to configure access.</p>
             ) : (
+              <>
+              {canManageUsers && !isOwnEntry(selectedMember) && (
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5">
+                  <form
+                    key={`${selectedMember.id}-${selectedMember.term_end}`}
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const value = new FormData(e.currentTarget).get("term_end");
+                      void changeAccess(selectedMember, true, String(value ?? "") || null);
+                    }}
+                  >
+                    <div className="space-y-1">
+                      <Label htmlFor="term-end">Last day of term</Label>
+                      <Input
+                        id="term-end"
+                        name="term_end"
+                        type="date"
+                        defaultValue={selectedMember.term_end ?? ""}
+                      />
+                    </div>
+                    <Button type="submit" variant="outline" disabled={loading}>
+                      Save date
+                    </Button>
+                  </form>
+                  <Button
+                    variant="destructive"
+                    disabled={loading}
+                    onClick={() => handleRemove(selectedMember)}
+                  >
+                    Remove from committee
+                  </Button>
+                </div>
+              )}
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {ALL_PERMISSIONS.map((perm) => {
                   const granted = selectedMember.permissions.includes(perm.code);
@@ -287,6 +411,7 @@ export function CommitteeManager({ committee, invitations, canManageUsers }: Com
                   );
                 })}
               </div>
+              </>
             )}
           </CardContent>
         </Card>

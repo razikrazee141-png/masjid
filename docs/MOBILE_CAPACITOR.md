@@ -22,5 +22,5 @@ npx cap add ios
 - `/mobile` — Home
 - `/mobile/prayer` — Daily Prayer, Jumu'ah & Ramadan timings
 - `/mobile/announcements` — Notices & Events
-- `/mobile/family` — Own Household Profile & QR Digital Jamaat ID
+- `/mobile/family` — Own Household Profile & Digital Jamaat ID
 - `/mobile/profile` — Language, Receipts & Account Settings

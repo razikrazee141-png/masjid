@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { isTermOver, type ClosedReason } from "@/lib/auth/access";
 import type { Database, LanguageCode, MasjidStatus } from "@/types/database";
 
 type MasjidRow = Database["public"]["Tables"]["masjids"]["Row"];
@@ -70,7 +71,6 @@ export interface DemoDigitalId {
   household_id: string;
   member_id: string;
   card_number: string;
-  qr_token: string;
   status: "active" | "revoked" | "expired";
   issued_at: string;
 }
@@ -462,7 +462,6 @@ export function getDemoState(): DemoState {
           household_id: "hh-demo-1",
           member_id: "mem-demo-1",
           card_number: "ID-JUM-1001",
-          qr_token: "NGM-JUM-HH1001-MEM01",
           status: "active",
           issued_at: now,
         },
@@ -485,6 +484,34 @@ export async function getActiveDemoMasjid(): Promise<MasjidRow> {
   return state.masjids[0];
 }
 
+function isOfficeOpen(c: DemoCommitteeMember): boolean {
+  const status = getDemoState().masjids.find((m) => m.id === c.masjid_id)?.status;
+  return c.is_active && !isTermOver(c.term_end) && status === "active";
+}
+
+/** Why a number that holds a role is kept out, as private.role_access() decides it for real. */
+export function getDemoClosedAccess(
+  session: DemoSession | null
+): { reason: ClosedReason; masjidName: string } | null {
+  if (!session || getDemoCommitteeRecord(session) || isDemoJamaatMember(session)) return null;
+  const state = getDemoState();
+  if (state.masjids.some((m) => m.created_by === session.userId)) return null;
+  const office = state.committee.find((c) => c.phone === session.phone);
+  const family = state.households.find((h) => h.phone === session.phone)
+    ?? state.members.find((m) => m.phone === session.phone);
+  const masjid = state.masjids.find((m) => m.id === (office ?? family)?.masjid_id);
+  if (!masjid) return null;
+  const reason: ClosedReason =
+    masjid.status === "pending"
+      ? "awaiting_approval"
+      : masjid.status !== "active"
+      ? "suspended"
+      : office?.is_active
+      ? "term_ended"
+      : "removed";
+  return { reason, masjidName: masjid.name };
+}
+
 /** The office held by the signed-in number, unless they registered a masjid of their own. */
 export function getDemoCommitteeRecord(
   session: DemoSession | null
@@ -492,7 +519,7 @@ export function getDemoCommitteeRecord(
   if (!session) return null;
   const state = getDemoState();
   if (state.masjids.some((m) => m.created_by === session.userId)) return null;
-  return state.committee.find((c) => c.is_active && c.phone === session.phone) ?? null;
+  return state.committee.find((c) => c.phone === session.phone && isOfficeOpen(c)) ?? null;
 }
 
 /** True when the number belongs to a registered family and holds no office. */
@@ -500,9 +527,11 @@ export function isDemoJamaatMember(session: DemoSession | null): boolean {
   if (!session || getDemoCommitteeRecord(session)) return false;
   const state = getDemoState();
   if (state.masjids.some((m) => m.created_by === session.userId)) return false;
+  const isOpen = (masjidId: string) =>
+    state.masjids.some((m) => m.id === masjidId && m.status === "active");
   return (
-    state.households.some((h) => h.phone === session.phone) ||
-    state.members.some((m) => m.phone === session.phone)
+    state.households.some((h) => h.phone === session.phone && isOpen(h.masjid_id)) ||
+    state.members.some((m) => m.phone === session.phone && isOpen(m.masjid_id))
   );
 }
 
@@ -790,6 +819,18 @@ export function addDemoCommitteeMember(params: {
   return member;
 }
 
+export function setDemoCommitteeAccess(
+  committeeId: string,
+  active: boolean,
+  termEnd: string | null
+): boolean {
+  const member = getDemoState().committee.find((c) => c.id === committeeId);
+  if (!member) return false;
+  member.is_active = active;
+  member.term_end = termEnd;
+  return true;
+}
+
 export function toggleDemoCommitteePermission(
   committeeId: string,
   permissionCode: string
@@ -821,7 +862,6 @@ export function issueDemoDigitalId(masjidId: string, memberId: string): DemoDigi
     household_id: member.household_id,
     member_id: member.id,
     card_number: `ID-${tag}-${1001 + count}`,
-    qr_token: `NGM-${tag}-${member.member_code}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
     status: "active",
     issued_at: new Date().toISOString(),
   };

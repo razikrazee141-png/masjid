@@ -1,4 +1,3 @@
-import { QrMatrix } from "@/components/digital-id/qr-matrix";
 import { MobileCard } from "@/components/mobile/mobile-card";
 import { MobileShell } from "@/components/mobile/mobile-shell";
 import { Badge } from "@/components/ui/badge";
@@ -17,15 +16,12 @@ export default async function MobileFamilyPage() {
           className="scroll-mt-4 overflow-hidden rounded-2xl bg-linear-to-br from-teal-800 to-teal-600 p-5 text-white shadow-[0_4px_14px_rgb(15_90_85/0.25)]"
         >
           <p className="text-sm text-teal-50">{masjid.name}</p>
-          <div className="mt-4 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xl font-bold leading-tight">{me.full_name}</p>
-              <p className="mt-1 text-sm text-teal-50">Household {household?.household_code}</p>
-              <p className="text-sm text-teal-50">
-                {idCard ? idCard.card_number : "Digital ID not issued yet"}
-              </p>
-            </div>
-            {idCard && <QrMatrix value={idCard.qr_token} size={92} />}
+          <div className="mt-4">
+            <p className="text-xl font-bold leading-tight">{me.full_name}</p>
+            <p className="mt-1 text-sm text-teal-50">Household {household?.household_code}</p>
+            <p className="text-sm text-teal-50">
+              {idCard ? idCard.card_number : "Digital ID not issued yet"}
+            </p>
           </div>
         </section>
       )}

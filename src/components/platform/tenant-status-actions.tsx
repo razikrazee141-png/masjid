@@ -20,6 +20,14 @@ export function TenantStatusActions({
   const [error, setError] = React.useState<string | null>(null);
 
   async function changeStatus(next: MasjidStatus) {
+    if (
+      next === "suspended" &&
+      !window.confirm(
+        "Suspend this masjid? Its admin, committee and families lose access until you approve it again. No records are deleted."
+      )
+    ) {
+      return;
+    }
     setLoading(true);
     const result = await updateMasjidStatusAction(masjidId, next);
     setLoading(false);
@@ -41,7 +49,7 @@ export function TenantStatusActions({
           disabled={loading}
           onClick={() => changeStatus("active")}
         >
-          Approve
+          {currentStatus === "pending" ? "Approve" : "Restore access"}
         </Button>
       )}
       {currentStatus === "active" && (

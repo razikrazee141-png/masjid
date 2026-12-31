@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { IdCard, Printer, Search, ShieldCheck, X } from "lucide-react";
 import { issueDigitalIdAction } from "@/app/actions/phase2";
 import { MasjidLogo } from "@/components/brand/masjid-logo";
-import { QrMatrix } from "@/components/digital-id/qr-matrix";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -77,7 +76,6 @@ export function JamaatDirectory({
           household_id: member.household_id,
           member_id: member.id,
           card_number: res.data.card_number,
-          qr_token: res.data.qr_token,
           status: "active",
           issued_at: new Date().toISOString(),
         },
@@ -164,19 +162,12 @@ export function JamaatDirectory({
                     </div>
                   </div>
                 </div>
-
-                <div className="shrink-0 flex flex-col items-center gap-1">
-                  <QrMatrix value={selectedCard.card.qr_token} size={108} />
-                  <span className="font-mono text-xs text-slate-400">
-                    Token Verified
-                  </span>
-                </div>
               </div>
 
               <div className="border-t border-slate-100 bg-surface px-5 py-2.5 flex items-center justify-between text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                  Opaque token — no private data in QR
+                  Issued by {masjidName}
                 </span>
                 <span className="uppercase font-semibold text-emerald-700">Active</span>
               </div>

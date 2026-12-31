@@ -5,6 +5,7 @@ import { getPhase4State, syncMonthlyContributionsForMasjid } from "@/lib/demo/ph
 import type { DemoContribution, DemoDonation } from "@/lib/demo/phase4-store";
 import {
   getActiveDemoMasjid,
+  getDemoClosedAccess,
   getDemoSession,
   getDemoState,
   type DemoCommitteeMember,
@@ -106,7 +107,9 @@ async function getSignedInMember() {
 
 async function getSampleMember() {
   const state = getDemoState();
-  const phone = (await getDemoSession())?.phone ?? null;
+  const session = await getDemoSession();
+  if (getDemoClosedAccess(session)) redirect("/mobile/not-linked");
+  const phone = session?.phone ?? null;
 
   const byPhone = phone ? state.members.find((m) => m.phone === phone) : undefined;
   const ownHousehold = state.households.find(

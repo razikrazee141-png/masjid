@@ -3,23 +3,54 @@ import { redirect } from "next/navigation";
 import { MasjidLogo } from "@/components/brand/masjid-logo";
 import { MobileCard } from "@/components/mobile/mobile-card";
 import { MobileSignOutButton } from "@/components/mobile/sign-out-button";
+import type { ClosedReason } from "@/lib/auth/access";
 import { getShellContext } from "@/lib/auth/shell-context";
 
-/** Signed in, but the number is on no masjid's register. */
+function closedMessage(reason: ClosedReason, masjidName: string) {
+  switch (reason) {
+    case "term_ended":
+      return {
+        title: "Your term has ended",
+        text: `Your committee term at ${masjidName} is over. If you are continuing, ask the masjid office to set a new date.`,
+      };
+    case "suspended":
+      return {
+        title: `${masjidName} is suspended`,
+        text: "Its records are safe, but nobody can open them for now. The masjid office can contact the platform administrator.",
+      };
+    case "awaiting_approval":
+      return {
+        title: "Waiting for approval",
+        text: `${masjidName} has registered and is waiting to be approved. You can use the app after that.`,
+      };
+    case "removed":
+      return {
+        title: "You no longer have access",
+        text: `You are not on the committee${masjidName ? ` of ${masjidName}` : ""} any more. If that is a mistake, ask the masjid office.`,
+      };
+  }
+}
+
+/** Signed in, but with no masjid to open: not registered, or access has ended. */
 export default async function NotLinkedPage() {
   const ctx = await getShellContext();
   if (!ctx.signedIn) redirect("/login?next=/mobile");
   if (ctx.masjidId) redirect("/mobile");
+  const closed = ctx.closed ? closedMessage(ctx.closed.reason, ctx.closed.masjidName) : null;
 
   return (
     <main className="flex min-h-screen justify-center bg-linear-to-b from-teal-100 to-white px-4 py-12">
       <div className="w-full max-w-md space-y-4">
         <MasjidLogo />
         <MobileCard className="space-y-3 p-5">
-          <h1 className="text-xl font-bold text-slate-900">Your number isn&apos;t registered yet</h1>
+          <h1 className="text-xl font-bold text-slate-900">
+            {closed?.title ?? "Your number isn't registered yet"}
+          </h1>
           <p className="text-slate-700">
-            Ask your masjid office to add your family with the mobile number you signed in with
-            {ctx.userPhone ? `, ending ${ctx.userPhone.slice(-4)}` : ""}. Then check again here.
+            {closed?.text ??
+              `Ask your masjid office to add your family with the mobile number you signed in with${
+                ctx.userPhone ? `, ending ${ctx.userPhone.slice(-4)}` : ""
+              }. Then check again here.`}
           </p>
           <Link
             href="/mobile"
@@ -27,12 +58,14 @@ export default async function NotLinkedPage() {
           >
             Check again
           </Link>
-          <Link
-            href="/onboarding"
-            className="flex h-12 items-center justify-center rounded-full font-semibold text-teal-800 hover:bg-teal-50"
-          >
-            Register a new masjid
-          </Link>
+          {(!closed || ctx.closed?.reason === "removed") && (
+            <Link
+              href="/onboarding"
+              className="flex h-12 items-center justify-center rounded-full font-semibold text-teal-800 hover:bg-teal-50"
+            >
+              Register a new masjid
+            </Link>
+          )}
         </MobileCard>
         <MobileSignOutButton configured={ctx.configured} />
       </div>

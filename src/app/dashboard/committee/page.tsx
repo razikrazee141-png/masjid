@@ -8,7 +8,7 @@ import { getCommittee } from "@/lib/data/people";
 
 export default async function CommitteePage() {
   const ctx = await requireSection("/dashboard/committee");
-  const [{ committee, invitations }, meetings, tasks] = await Promise.all([
+  const [{ committee, removed, invitations }, meetings, tasks] = await Promise.all([
     getCommittee(ctx.masjidId),
     listMeetings(ctx.masjidId),
     listTasks(ctx.masjidId),
@@ -40,7 +40,13 @@ export default async function CommitteePage() {
           <Badge variant="gold">{committee.length} Committee Member(s)</Badge>
         </div>
 
-        <CommitteeManager committee={committee} invitations={invitations} canManageUsers={ctx.permissions.includes("users.manage")} />
+        <CommitteeManager
+          committee={committee}
+          removed={removed}
+          invitations={invitations}
+          canManageUsers={ctx.permissions.includes("users.manage")}
+          ownPhone={ctx.userPhone}
+        />
 
         <div className="pt-4 border-t border-slate-200 space-y-2">
           <h2 className="text-lg font-bold text-brand-900">

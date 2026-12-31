@@ -8,7 +8,10 @@ export async function requireSection(href: string): Promise<ShellContext> {
   if (!ctx.signedIn) redirect(`/login?next=${encodeURIComponent(href)}`);
   if (ctx.roleCode === "jamaat_member") redirect("/mobile");
   // Signed in, but not part of any masjid yet.
-  if (!ctx.masjidId) redirect(ctx.isPlatformAdmin ? "/platform" : "/onboarding");
+  if (!ctx.masjidId) {
+    if (ctx.isPlatformAdmin) redirect("/platform");
+    redirect(ctx.closed ? "/mobile/not-linked" : "/onboarding");
+  }
   if (!canOpen(href, ctx.permissions)) redirect("/dashboard");
   return ctx;
 }

@@ -32,7 +32,7 @@ export default async function JamaatPage() {
               </h1>
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              Search registered members, filter students and job seekers, and generate printable QR Digital Jamaat ID cards.
+              Search registered members, filter students and job seekers, and generate printable Digital Jamaat ID cards.
             </p>
           </div>
           <Badge variant="gold">

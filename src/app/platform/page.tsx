@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { MasjidLogo } from "@/components/brand/masjid-logo";
+import { HeaderSignOutButton } from "@/components/mobile/sign-out-button";
 import { TenantStatusActions } from "@/components/platform/tenant-status-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export default async function PlatformAdminPage() {
               </Badge>
             )}
           </div>
+          <div className="flex items-center gap-2">
           <Link href="/dashboard">
             <Button
               variant="outline"
@@ -67,6 +69,8 @@ export default async function PlatformAdminPage() {
               Dashboard
             </Button>
           </Link>
+          <HeaderSignOutButton configured={configured} />
+          </div>
         </div>
       </header>
 

@@ -54,9 +54,9 @@ const SERVICES = {
   },
 } as const satisfies Record<keyof State, { table: string; path: string; permission: string }>;
 
-async function add<T extends z.ZodTypeAny>(
+async function add(
   service: keyof State,
-  schema: T,
+  schema: z.ZodType<Record<string, unknown>>,
   input: unknown,
   extra: Record<string, unknown>
 ): Promise<ActionResult> {
@@ -69,7 +69,7 @@ async function add<T extends z.ZodTypeAny>(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the details." };
   }
 
-  const row = { masjid_id: auth.ctx.masjidId, ...parsed.data, ...extra };
+  const row: Record<string, unknown> = { masjid_id: auth.ctx.masjidId, ...parsed.data, ...extra };
   for (const key of ["phone", "contact_phone"]) {
     if (typeof row[key] === "string") row[key] = normalizePhoneE164(row[key]);
   }

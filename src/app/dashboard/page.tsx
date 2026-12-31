@@ -105,7 +105,8 @@ export default async function DashboardPage() {
 
         {ctx.masjidStatus !== "active" && (
           <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900">
-            Masjid registration is <strong>{ctx.masjidStatus}</strong>.
+            This masjid is waiting for approval. You can set it up now; your committee and families can
+            sign in once it is approved.
           </p>
         )}
 

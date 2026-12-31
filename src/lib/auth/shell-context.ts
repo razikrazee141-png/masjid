@@ -1,6 +1,8 @@
+import type { ClosedReason } from "@/lib/auth/access";
 import { getTenantContext } from "@/lib/auth/session";
 import {
   getActiveDemoMasjid,
+  getDemoClosedAccess,
   getDemoCommitteeRecord,
   getDemoSession,
   getDemoState,
@@ -12,6 +14,8 @@ import { isSupabaseConfigured } from "@/lib/utils";
 export interface ShellContext {
   configured: boolean;
   signedIn: boolean;
+  /** Set when the person has a role, but none that is open right now. */
+  closed: { reason: ClosedReason; masjidName: string } | null;
   masjidId: string;
   masjidName: string;
   masjidCode: string | null;
@@ -45,6 +49,7 @@ export async function getShellContext(): Promise<ShellContext> {
     return {
       configured: true,
       signedIn: context !== null,
+      closed: context?.closed ?? null,
       masjidId: primary?.masjid.id ?? "",
       masjidName: primary?.masjid.name ?? "NextGen Masjid Workspace",
       masjidCode: primary?.masjid.masjid_code ?? null,
@@ -79,16 +84,18 @@ export async function getShellContext(): Promise<ShellContext> {
     getActiveDemoMasjid(),
   ]);
   const demoState = getDemoState();
+  const closed = getDemoClosedAccess(demoSession);
   const profile = demoSession ? demoState.profiles[demoSession.userId] : null;
   const office = getDemoCommitteeRecord(demoSession);
   const isMember = isDemoJamaatMember(demoSession);
   // Preview only: a number unknown to the masjid acts as the masjid's super admin.
-  const isOwner = demoSession !== null && office === null && !isMember;
+  const isOwner = demoSession !== null && office === null && !isMember && closed === null;
 
   return {
     configured: false,
     signedIn: demoSession !== null,
-    masjidId: masjid.id,
+    closed,
+    masjidId: closed ? "" : masjid.id,
     masjidName: masjid.name,
     masjidCode: masjid.masjid_code,
     masjidLocation: `${masjid.village_town}, ${masjid.district}`,

@@ -6,7 +6,9 @@ Without these steps the app runs in **local preview**: sample data, sign-in with
 Create a new, empty project at [supabase.com](https://supabase.com/dashboard). Don't reuse one that holds other data.
 
 ## 2. Create the tables
-In **SQL Editor**, run each file in `supabase/migrations/` once, in this order. Stop if one shows an error.
+In **SQL Editor**, paste all of `supabase/setup-all.sql` and press **Run**, once. If anything fails, nothing is changed.
+
+That file is these migrations joined in order. Rebuild it if you change one:
 
 1. `20261228000001_phase1_foundation.sql`
 2. `20261228000002_phase1_seed_rbac.sql`
@@ -16,6 +18,7 @@ In **SQL Editor**, run each file in `supabase/migrations/` once, in this order. 
 6. `20261228000006_phase5_community_services.sql`
 7. `20261229000001_funds_and_reminders.sql`
 8. `20261230000001_backend_integration.sql`
+9. `20261231000001_access_ends.sql`
 
 ## 3. Turn on phone sign-in
 Open **Authentication > Sign In / Providers > Phone** and enable it. Supabase supports Twilio, MessageBird, Vonage and TextLocal for sending the codes.
@@ -59,3 +62,4 @@ It should report one row. Open `/platform` to approve masjids.
 - A committee invitation lasts 60 days.
 - Someone who belongs to several masjids sees only the first. There is no switcher yet.
 - A production build without Supabase keys refuses sign-in. To host the sample-data preview on purpose, set `ALLOW_DEMO_MODE=true`. Anyone can then sign in as any sample account.
+- Access stops the day after a committee term ends, when someone is removed, or while a masjid is suspended. Before approval only the admin who registered the masjid can sign in to it.

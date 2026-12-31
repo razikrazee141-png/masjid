@@ -104,11 +104,16 @@ interface InvitationRow extends AccessRow {
 /** Office holders with the permissions each really has, and invitations still open. */
 export async function getCommittee(
   masjidId: string
-): Promise<{ committee: DemoCommitteeMember[]; invitations: DemoInvitation[] }> {
+): Promise<{
+  committee: DemoCommitteeMember[];
+  removed: DemoCommitteeMember[];
+  invitations: DemoInvitation[];
+}> {
   if (!isSupabaseConfigured()) {
     const state = getDemoState();
     return {
-      committee: state.committee.filter((c) => c.masjid_id === masjidId),
+      committee: state.committee.filter((c) => c.masjid_id === masjidId && c.is_active),
+      removed: state.committee.filter((c) => c.masjid_id === masjidId && !c.is_active),
       invitations: state.invitations.filter((i) => i.masjid_id === masjidId),
     };
   }
@@ -119,7 +124,6 @@ export async function getCommittee(
         .from("committee_members")
         .select("*")
         .eq("masjid_id", masjidId)
-        .eq("is_active", true)
         .order("created_at")
         .order("id")
         .range(from, to)
@@ -153,7 +157,8 @@ export async function getCommittee(
   const invitationByMember = new Map(invitations.map((i) => [i.committee_member_id, i]));
 
   return {
-    committee: members.map((m) => {
+    removed: members.filter((m) => !m.is_active).map((m) => ({ ...m, permissions: [] })),
+    committee: members.filter((m) => m.is_active).map((m) => {
       const held =
         (m.user_masjid_role_id && accessById.get(m.user_masjid_role_id)) ||
         invitationByMember.get(m.id);
@@ -191,6 +196,9 @@ export async function getOfficeTerm(
     .from("committee_members")
     .select("term_start, term_end")
     .eq("user_masjid_role_id", officeId)
+    .eq("is_active", true)
+    .order("term_end", { ascending: false, nullsFirst: true })
+    .limit(1)
     .maybeSingle();
   return { start: data?.term_start ?? null, end: data?.term_end ?? null };
 }
