@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { IssueLoginButton } from "@/components/auth/issue-login";
+import type { LoginStatus } from "@/lib/data/people";
 import { isTermOver } from "@/lib/auth/access";
 import { formatDay } from "@/lib/format";
 import { normalizePhoneE164 } from "@/lib/utils";
@@ -23,6 +25,8 @@ interface CommitteeManagerProps {
   committee: DemoCommitteeMember[];
   removed: DemoCommitteeMember[];
   invitations: DemoInvitation[];
+  /** Null on sample data. */
+  logins: LoginStatus[] | null;
   canManageUsers: boolean;
   ownPhone: string | null;
 }
@@ -31,6 +35,7 @@ export function CommitteeManager({
   committee,
   removed,
   invitations,
+  logins,
   canManageUsers,
   ownPhone,
 }: CommitteeManagerProps) {
@@ -110,6 +115,9 @@ export function CommitteeManager({
 
   const isOwnEntry = (member: DemoCommitteeMember) =>
     ownPhone !== null && normalizePhoneE164(member.phone) === normalizePhoneE164(ownPhone);
+
+  const loginOf = (member: DemoCommitteeMember) =>
+    logins?.find((l) => l.office && l.phone === normalizePhoneE164(member.phone));
 
   async function handleToggle(permissionCode: string) {
     if (!selectedMember) return;
@@ -311,7 +319,7 @@ export function CommitteeManager({
           {invitations.length > 0 && (
             <div className="pt-3 space-y-2">
               <p className="text-xs font-semibold text-slate-600">
-                Pending OTP Invitations ({invitations.length})
+                Not signed in yet ({invitations.length})
               </p>
               {invitations.map((inv) => (
                 <div
@@ -346,6 +354,23 @@ export function CommitteeManager({
               <p className="text-sm text-slate-500">Select a committee member to configure access.</p>
             ) : (
               <>
+              {canManageUsers && logins && !isOwnEntry(selectedMember) && (
+                <div className="mb-5 space-y-2 border-b border-slate-200 pb-5">
+                  <p className="text-sm text-slate-700">
+                    {!loginOf(selectedMember)
+                      ? "Cannot sign in yet."
+                      : loginOf(selectedMember)?.first_password
+                      ? "Has a first password, not used yet."
+                      : "Can sign in."}
+                  </p>
+                  <IssueLoginButton
+                    key={selectedMember.id}
+                    name={selectedMember.full_name}
+                    phone={selectedMember.phone}
+                    hasLogin={Boolean(loginOf(selectedMember))}
+                  />
+                </div>
+              )}
               {canManageUsers && !isOwnEntry(selectedMember) && (
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5">
                   <form

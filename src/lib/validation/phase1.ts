@@ -7,10 +7,10 @@ export const phoneSchema = z
   .max(16, "Mobile number is too long.")
   .regex(/^[+\d\s-]+$/, "Only digits, spaces, hyphens, and + are allowed.");
 
-export const otpSchema = z
+export const passwordSchema = z
   .string()
-  .trim()
-  .regex(/^\d{6}$/, "Enter the 6-digit verification code.");
+  .min(8, "Use at least 8 characters.")
+  .max(72, "Use at most 72 characters.");
 
 export const masjidRegistrationSchema = z.object({
   name: z.string().trim().min(2, "Masjid name is required.").max(120),

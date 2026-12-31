@@ -11,3 +11,4 @@
 | 7 | `supabase/migrations/20261229000001_funds_and_reminders.sql` | Phase 4 | Adds `funds`, links donations and dues to them, and tracks payment reminders. |
 | 8 | `supabase/migrations/20261230000001_backend_integration.sql` | Integration | Connects the app: tightens role, approval and family-privacy rules, links people to their masjid by confirmed phone number, and numbers households, members, ID cards and receipts in the database. |
 | 9 | `supabase/migrations/20261231000001_access_ends.sql` | Access | Ends access when a committee term is over, a member is removed or a masjid is suspended, and adds remove, restore and term changes for committee members. |
+| 10 | `supabase/migrations/20261231000002_password_logins.sql` | Access | Replaces texted codes with passwords: the masjid office or platform admin issues each login, and only issued logins link to a role or family. |

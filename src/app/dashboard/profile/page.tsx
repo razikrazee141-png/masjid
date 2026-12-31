@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,6 +63,14 @@ export default async function ProfilePage() {
                   </div>
                 ))}
               </dl>
+              {ctx.configured && (
+                <Link
+                  href="/password"
+                  className="mt-4 inline-block font-semibold text-teal-800 hover:underline"
+                >
+                  Change password
+                </Link>
+              )}
             </CardContent>
           </Card>
 

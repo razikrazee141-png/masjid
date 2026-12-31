@@ -85,6 +85,22 @@ export async function listDigitalIds(
   });
 }
 
+export interface LoginStatus {
+  phone: string;
+  /** False: made for a family, so it opens no committee role. */
+  office: boolean;
+  first_password: boolean;
+}
+
+/** Numbers that can sign in, or null on sample data, which has no logins. */
+export async function listLogins(masjidId: string): Promise<LoginStatus[] | null> {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createClient();
+  return readAll<LoginStatus>("logins", (from, to) =>
+    supabase.rpc("list_logins", { p_masjid_id: masjidId }).range(from, to)
+  );
+}
+
 interface AccessRow {
   id: string;
   role_id: string;

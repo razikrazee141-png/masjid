@@ -419,7 +419,7 @@ export function OnboardingWizard({
           <CardHeader>
             <CardTitle>Step 4: Committee Registration</CardTitle>
             <CardDescription>
-              Invite committee members by mobile number. Each invited person verifies their own OTP before accessing the platform.
+              Invite committee members by mobile number. After approval, create each person's login on the Committee page.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">

@@ -1,7 +1,7 @@
 # Phase 8 — Security Testing & Production Deployment Checklist
 
 ## 1. Multi-Tenant & RLS Verification (Run After Connecting Supabase)
-- [ ] Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md): all 9 migrations, in order, on a dedicated project.
+- [ ] Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md): all 10 migrations, in order, on a dedicated project.
 - [ ] Run Supabase Advisors (`get_advisors` / `supabase db advisors`) and verify zero critical warnings.
 - [ ] Verify Tenant A (`masjid_id = A`) **cannot** `SELECT`, `INSERT`, `UPDATE`, or `DELETE` any row belonging to Tenant B (`masjid_id = B`) on:
   - `households`, `household_members`, `digital_ids`
@@ -18,8 +18,7 @@ Set in Vercel Project Settings (Production & Preview):
 - Do not set `ALLOW_DEMO_MODE`.
 
 ## 3. Auth & Backups
-- [ ] Enable Phone Auth + SMS provider (Twilio / Vonage / MessageBird) in Supabase Auth.
-- [ ] Set the SMS code expiry to 300 seconds.
+- [ ] Enable Phone Auth in Supabase Auth and leave **Enable phone confirmations** on. No SMS service is needed.
 - [ ] Remove every test phone number from Supabase Auth.
 - [ ] Enable daily automated PostgreSQL backups / Point-in-Time Recovery (PITR) on Supabase.
 - [ ] Test backup restoration on a staging branch before onboarding live Masjids.

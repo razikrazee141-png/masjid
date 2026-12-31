@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, IdCard, LayoutDashboard, ReceiptIndianRupee } from "lucide-react";
+import { ChevronRight, IdCard, KeyRound, LayoutDashboard, ReceiptIndianRupee } from "lucide-react";
 import { MobileCard } from "@/components/mobile/mobile-card";
 import { MobileShell } from "@/components/mobile/mobile-shell";
 import { MobileSignOutButton } from "@/components/mobile/sign-out-button";
@@ -22,6 +22,7 @@ export default async function MobileProfilePage() {
   const links = [
     { href: "/mobile/family#id", label: "Digital ID", icon: IdCard, show: true },
     { href: "/mobile/dues", label: "Dues and receipts", icon: ReceiptIndianRupee, show: true },
+    { href: "/password", label: "Change password", icon: KeyRound, show: ctx.configured },
     // Only people who hold an office get a way into the office side.
     {
       href: "/dashboard",

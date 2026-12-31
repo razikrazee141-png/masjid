@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { MasjidLogo } from "@/components/brand/masjid-logo";
-import { OtpLoginForm } from "@/components/auth/otp-login-form";
-import { getLocalTestAccount } from "@/lib/auth/local-test";
+import { LoginForm } from "@/components/auth/login-form";
 import { getDemoState } from "@/lib/demo/store";
 import { isSupabaseConfigured } from "@/lib/utils";
 
@@ -50,14 +49,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <h1 className="font-display text-3xl leading-tight text-brand-900">Sign in</h1>
           <p className="mb-8 mt-2 text-slate-600">
             {configured
-              ? "We’ll text a code to your mobile. New masjids register here too."
+              ? "Use your mobile number and password."
               : "New masjids register here too."}
           </p>
-          <OtpLoginForm
+          <LoginForm
             configured={configured}
             nextPath={safeNext}
             sampleAccounts={sampleAccounts}
-            localTestPhone={configured ? getLocalTestAccount()?.phone : undefined}
           />
         </div>
       </main>

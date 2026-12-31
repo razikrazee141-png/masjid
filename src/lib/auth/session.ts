@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { effectivePermissions, type ClosedReason } from "@/lib/auth/access";
+import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/utils";
 import type { Database } from "@/types/database";
 
@@ -65,7 +66,8 @@ export const getTenantContext = cache(async (): Promise<TenantContext | null> =>
   const loadAccess = () =>
     supabase.rpc("my_role_access").abortSignal(new AbortController().signal);
 
-  const [profileResult, { data: platformAdmin }, membershipResult, accessResult] = await Promise.all([
+  const [profileResult, { data: platformAdmin }, membershipResult, accessResult, mustChange] =
+    await Promise.all([
     loadProfile(),
     supabase
       .from("platform_admins")
@@ -75,11 +77,15 @@ export const getTenantContext = cache(async (): Promise<TenantContext | null> =>
       .maybeSingle(),
     loadMemberships(),
     loadAccess(),
+    supabase.rpc("must_change_password"),
   ]);
 
   // A failed read must not look like having no masjid.
-  const failed = profileResult.error ?? membershipResult.error ?? accessResult.error;
+  const failed = profileResult.error ?? membershipResult.error ?? accessResult.error ?? mustChange.error;
   if (failed) throw new Error(`Could not load your account: ${failed.message}`);
+
+  // The office knows the first password, so nothing opens until it is replaced.
+  if (mustChange.data === true) redirect("/password");
 
   let profile = profileResult.data;
   type RoleAccess = { role_row_id: string; access: string; masjid_name: string };

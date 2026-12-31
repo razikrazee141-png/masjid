@@ -9,22 +9,30 @@ import {
   deleteHouseholdMemberAction,
   issueDigitalIdAction,
 } from "@/app/actions/phase2";
+import { IssueLoginButton } from "@/components/auth/issue-login";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { normalizePhoneE164 } from "@/lib/utils";
 import type { DemoDigitalId, DemoHouseholdMember, EmploymentStatus } from "@/lib/demo/store";
 
 interface HouseholdDetailManagerProps {
   householdId: string;
   members: DemoHouseholdMember[];
   digitalIds: DemoDigitalId[];
+  /** Numbers that can sign in, or null when this person may not hand out logins. */
+  loginPhones: string[] | null;
+  /** The family's main number, which has its own button, and the viewer's own. */
+  hideLoginFor: Array<string | null>;
 }
 
 export function HouseholdDetailManager({
   householdId,
   members,
   digitalIds,
+  loginPhones,
+  hideLoginFor,
 }: HouseholdDetailManagerProps) {
   const router = useRouter();
   const [showAdd, setShowAdd] = React.useState(false);
@@ -249,6 +257,7 @@ export function HouseholdDetailManager({
       <div className="grid gap-3 md:grid-cols-2">
         {members.map((m) => {
           const card = cardByMember.get(m.id);
+          const phone = m.phone ? normalizePhoneE164(m.phone) : null;
           return (
             <Card key={m.id}>
               <CardContent className="p-4 flex flex-col gap-3">
@@ -306,6 +315,13 @@ export function HouseholdDetailManager({
                     </Button>
                   )}
                 </div>
+                {loginPhones && phone && !hideLoginFor.includes(phone) && (
+                  <IssueLoginButton
+                    name={m.full_name}
+                    phone={phone}
+                    hasLogin={loginPhones.includes(phone)}
+                  />
+                )}
               </CardContent>
             </Card>
           );

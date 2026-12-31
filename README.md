@@ -1,6 +1,6 @@
 # NextGen Masjid Management Platform
 
-A production-oriented, multi-tenant Masjid & Jamaat Management Platform built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL + RLS + Phone OTP Auth)**, and prepared for **Capacitor** Android & iOS mobile packaging.
+A production-oriented, multi-tenant Masjid & Jamaat Management Platform built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL + RLS + Phone + Password Auth)**, and prepared for **Capacitor** Android & iOS mobile packaging.
 
 > **Core Principle:** One application → Multiple Masjids → Separate data → Role-based access → Connected mobile application.
 
@@ -16,12 +16,12 @@ All dashboard modules and the Jamaat app read and save through Supabase when its
   - `platform_admins` (server-side authorization table, never `user_metadata`)
   - `masjids`, `masjid_settings`, `subscription_plans`, `subscriptions`
   - `roles`, `permissions`, `role_permissions`, `user_masjid_roles` (with per-user `custom_grant_permissions` & `custom_deny_permissions`)
-  - `committee_invitations` (OTP-verified invitation flow)
+  - `committee_invitations` (accepted when the invited person signs in with an issued login)
   - `support_access_grants` (explicit, time-boxed, masjid-approved platform support access)
   - `audit_logs` (append-only)
   - Non-exposed `private` schema helper functions and atomic `trg_after_masjid_insert` onboarding trigger
 - **Supabase SSR Auth & Session Proxy** (`src/proxy.ts`, `src/lib/supabase/`)
-- **Phone OTP Login** (`/login`)
+- **Phone and Password Login** (`/login`)
 - **Multi-Step Masjid Super Admin Onboarding Wizard** (`/onboarding`)
 - **Masjid Admin Dashboard Shell** (`/dashboard`) with 14-module sidebar, header, and honest Phase 1 status view (no fake production metrics)
 - **Platform Super Admin Console** (`/platform`) with strict tenant privacy guarantees
@@ -36,7 +36,7 @@ npm install
 ```
 
 ### 2. Connect Supabase (optional for a local preview)
-Follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md). Skip it to run on sample data and sign in without a code.
+Follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md). Skip it to run on sample data and sign in without a password.
 
 ### 3. Run Development Server
 ```bash

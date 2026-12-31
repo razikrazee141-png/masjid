@@ -25,7 +25,7 @@ Every Masjid is a tenant identified by `masjids.id` (`uuid`) and a unique human-
 Permissions can be customized per member via `custom_grant_permissions` and `custom_deny_permissions` on `user_masjid_roles`.
 
 ## Atomic Onboarding Flow
-1. User verifies mobile number via Supabase Phone OTP (`/login`).
+1. User signs in at `/login` with the mobile number and first password the platform admin issued, then chooses their own.
 2. User inserts a new `masjids` row (`status = 'pending'`, `created_by = auth.uid()`).
 3. `private.handle_new_masjid()` trigger atomically provisions:
    - `masjid_settings` default row

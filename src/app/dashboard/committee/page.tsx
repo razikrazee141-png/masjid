@@ -4,14 +4,15 @@ import { MeetingsTasksPanel } from "@/components/phase3/meetings-tasks-panel";
 import { Badge } from "@/components/ui/badge";
 import { requireSection } from "@/lib/auth/guard";
 import { listMeetings, listTasks } from "@/lib/data/activities";
-import { getCommittee } from "@/lib/data/people";
+import { getCommittee, listLogins } from "@/lib/data/people";
 
 export default async function CommitteePage() {
   const ctx = await requireSection("/dashboard/committee");
-  const [{ committee, removed, invitations }, meetings, tasks] = await Promise.all([
+  const [{ committee, removed, invitations }, meetings, tasks, logins] = await Promise.all([
     getCommittee(ctx.masjidId),
     listMeetings(ctx.masjidId),
     listTasks(ctx.masjidId),
+    listLogins(ctx.masjidId),
   ]);
 
   return (
@@ -44,6 +45,7 @@ export default async function CommitteePage() {
           committee={committee}
           removed={removed}
           invitations={invitations}
+          logins={logins}
           canManageUsers={ctx.permissions.includes("users.manage")}
           ownPhone={ctx.userPhone}
         />

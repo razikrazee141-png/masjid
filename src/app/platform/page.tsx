@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { MasjidLogo } from "@/components/brand/masjid-logo";
 import { HeaderSignOutButton } from "@/components/mobile/sign-out-button";
+import { PlatformLoginForm } from "@/components/auth/issue-login";
 import { TenantStatusActions } from "@/components/platform/tenant-status-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -157,6 +158,21 @@ export default async function PlatformAdminPage() {
                 )}
               </CardContent>
             </Card>
+
+            {configured && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Create a login</CardTitle>
+                  <CardDescription>
+                    For a new masjid&apos;s main admin, or anyone who is locked out. After signing in,
+                    a new admin registers their masjid.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <PlatformLoginForm />
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>

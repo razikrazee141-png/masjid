@@ -1,6 +1,6 @@
 # Connect Supabase
 
-Without these steps the app runs in **local preview**: sample data, sign-in without a code, nothing saved.
+Without these steps the app runs in **local preview**: sample data, sign-in without a password, nothing saved.
 
 ## 1. Create a project
 Create a new, empty project at [supabase.com](https://supabase.com/dashboard). Don't reuse one that holds other data.
@@ -19,16 +19,15 @@ That file is these migrations joined in order. Rebuild it if you change one:
 7. `20261229000001_funds_and_reminders.sql`
 8. `20261230000001_backend_integration.sql`
 9. `20261231000001_access_ends.sql`
+10. `20261231000002_password_logins.sql`
+
+On a project that already has the earlier ones, run only the new files.
 
 ## 3. Turn on phone sign-in
-Open **Authentication > Sign In / Providers > Phone** and enable it. Supabase supports Twilio, MessageBird, Vonage and TextLocal for sending the codes.
+Open **Authentication > Sign In / Providers > Phone** and enable it. People sign in with their mobile number and a password. No SMS is sent, but Supabase still asks for a provider: choose any and enter placeholder details.
 
-To try the app before paying for SMS, use **Test Phone Numbers and OTPs** on the same page:
-
-- Write numbers with the country code and no `+`, for example `919876543210=246810`. Separate several with commas.
-- Set **Test OTPs Valid Until**.
-- A provider must still be selected, but placeholder details work for test numbers.
-- Remove test numbers before going live. Anyone who knows one can sign in as that person.
+- Leave **Enable phone confirmations** on. It stops strangers from creating accounts for numbers they don't own.
+- Leave **Test Phone Numbers and OTPs** empty. Anyone who knows a test code can sign in as that person.
 
 ## 4. Add the keys
 Copy `.env.example` to `.env.local` and fill in the first two values from the project's **Connect** dialog:
@@ -41,20 +40,26 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 Use the publishable key (`sb_publishable_...`). The app does not need the secret key. Restart `npm run dev` afterwards. On a host such as Vercel, set both values before building.
 
 ## 5. Make yourself the platform admin
-Sign in once at `/login`. Then run this in the SQL Editor with your own number, country code first and no `+`:
+Run this in the SQL Editor with your own number, country code first, and a first password of at least 8 characters:
 
 ```sql
-insert into public.platform_admins (auth_user_id)
-select id from auth.users where phone = '919876543210';
+select private.set_platform_admin('919876543210', 'a-first-password');
 ```
 
-It should report one row. Open `/platform` to approve masjids.
+Sign in at `/login`. The app asks you to choose your own password. If you are ever locked out, run it again. Open `/platform` to create logins and approve masjids.
 
 ## 6. Register the masjid
-1. The masjid's main admin signs in at `/login` and completes onboarding.
-2. You approve it at `/platform`.
-3. The admin adds families and committee members with their mobile numbers.
-4. Each person signs in with that number. Committee members reach the dashboard; families reach `/mobile`. The app does not send them a message, so tell them.
+1. At `/platform`, create a login for the masjid's main admin and give them the first password.
+2. They sign in at `/login`, choose their own password and complete onboarding.
+3. You approve the masjid at `/platform`.
+4. The admin adds families and committee members, then presses **Create login** for each person: on the Committee page, or on the family's page.
+5. The admin hands over the first password, which is shown once. Committee members reach the dashboard; families reach `/mobile`.
+
+## Forgotten passwords
+**New password** in the same places replaces the old one and signs the person out everywhere.
+
+- Nobody can reset someone whose role they may not assign. A secretary cannot reset the treasurer.
+- Someone with a login from another masjid, or who registered a masjid, can only be reset at `/platform`.
 
 ## Good to know
 - Sample data is not copied to Supabase. Every masjid starts empty, with five default funds.
