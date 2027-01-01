@@ -1,12 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { authorize } from "@/lib/auth/guard";
+import { setSampleMasjidStatus } from "@/lib/data/platform";
 import { describeError } from "@/lib/data/db";
 import { getShellContext } from "@/lib/auth/shell-context";
 import { createClient } from "@/lib/supabase/server";
 import {
-  addDemoInvitation,
   clearDemoSession,
   createDemoMasjid,
   getDemoSession,
@@ -17,11 +16,9 @@ import {
 } from "@/lib/demo/store";
 import {
   adminProfileSchema,
-  committeeInviteSchema,
   masjidRegistrationSchema,
   phoneSchema,
   type AdminProfileInput,
-  type CommitteeInviteInput,
   type MasjidRegistrationInput,
 } from "@/lib/validation/phase1";
 import {
@@ -63,7 +60,7 @@ export async function demoSignInAction(
 
   revalidatePath("/onboarding");
   revalidatePath("/dashboard");
-  revalidatePath("/platform");
+  revalidatePath("/platform", "layout");
   return { ok: true, data: { phone: normalized } };
 }
 
@@ -80,7 +77,7 @@ export async function demoSignOutAction(): Promise<ActionResult> {
   revalidatePath("/");
   revalidatePath("/dashboard");
   revalidatePath("/onboarding");
-  revalidatePath("/platform");
+  revalidatePath("/platform", "layout");
   return { ok: true };
 }
 
@@ -120,7 +117,7 @@ export async function createMasjidAction(
 
     revalidatePath("/onboarding");
     revalidatePath("/dashboard");
-    revalidatePath("/platform");
+    revalidatePath("/platform", "layout");
     return {
       ok: true,
       data: { id: row.id, masjid_code: row.masjid_code, slug: row.slug },
@@ -259,73 +256,6 @@ export async function upsertAdminProfileAction(
   return { ok: true, data };
 }
 
-export async function inviteCommitteeMemberAction(
-  masjidId: string,
-  input: CommitteeInviteInput
-): Promise<ActionResult<{ id: string }>> {
-  const parsed = committeeInviteSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid committee member details.",
-    };
-  }
-
-  if (!isSupabaseConfigured()) {
-    const auth = await authorize("users.manage");
-    if (!auth.ok) return auth;
-    if (auth.ctx.masjidId !== masjidId) {
-      return { ok: false, error: "You can only invite people to your own masjid." };
-    }
-    const row = addDemoInvitation({
-      masjid_id: masjidId,
-      full_name: parsed.data.full_name,
-      phone: normalizePhoneE164(parsed.data.phone),
-      role_code: parsed.data.role_code,
-      designation: parsed.data.designation,
-      responsibilities: parsed.data.responsibilities || null,
-    });
-    revalidatePath("/onboarding");
-    revalidatePath("/dashboard");
-    return { ok: true, data: { id: row.id } };
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { ok: false, error: "Authentication required." };
-  }
-
-  // Puts them on the committee list and creates the invitation that gives access on first sign-in.
-  const { data: committeeMemberId, error } = await supabase.rpc("add_committee_member", {
-    p_masjid_id: masjidId,
-    p_full_name: parsed.data.full_name,
-    p_phone: normalizePhoneE164(parsed.data.phone),
-    p_role_code: parsed.data.role_code,
-    p_designation: parsed.data.designation,
-    p_responsibilities: parsed.data.responsibilities || null,
-    p_term_start: null,
-    p_term_end: null,
-  });
-  if (error) return { ok: false, error: describeError(error) };
-
-  await supabase.from("audit_logs").insert({
-    masjid_id: masjidId,
-    actor_user_id: user.id,
-    action: "committee.invitation_created",
-    entity_type: "committee_members",
-    entity_id: committeeMemberId,
-    metadata: { role_code: parsed.data.role_code, designation: parsed.data.designation },
-  });
-
-  revalidatePath("/onboarding");
-  return { ok: true, data: { id: committeeMemberId } };
-}
-
 export async function updateMasjidStatusAction(
   masjidId: string,
   status: MasjidStatus
@@ -334,9 +264,9 @@ export async function updateMasjidStatusAction(
     if (!(await getShellContext()).isPlatformAdmin) {
       return { ok: false, error: "Platform administrator access required." };
     }
-    const ok = updateDemoMasjidStatus(masjidId, status);
+    const ok = updateDemoMasjidStatus(masjidId, status) || setSampleMasjidStatus(masjidId, status);
     if (!ok) return { ok: false, error: "Masjid not found in preview store." };
-    revalidatePath("/platform");
+    revalidatePath("/platform", "layout");
     revalidatePath("/dashboard");
     return { ok: true };
   }
@@ -385,6 +315,6 @@ export async function updateMasjidStatusAction(
     metadata: { status },
   });
 
-  revalidatePath("/platform");
+  revalidatePath("/platform", "layout");
   return { ok: true };
 }

@@ -54,6 +54,7 @@ export function CommitteeManager({
       | "secretary"
       | "treasurer"
       | "imam"
+      | "sadar_muallim"
       | "education_coordinator"
       | "welfare_coordinator"
       | "committee_member",
@@ -192,6 +193,7 @@ export function CommitteeManager({
                   <option value="secretary">Secretary</option>
                   <option value="treasurer">Treasurer</option>
                   <option value="imam">Imam</option>
+                  <option value="sadar_muallim">Sadar Muallim (head teacher)</option>
                   <option value="education_coordinator">Education Coordinator</option>
                   <option value="welfare_coordinator">Welfare Coordinator</option>
                   <option value="committee_member">Committee Member</option>

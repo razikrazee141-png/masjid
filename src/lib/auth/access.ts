@@ -16,6 +16,8 @@ export const SECTION_ACCESS: Record<string, readonly string[]> = {
   "/dashboard/finance": ["finance.access"],
   "/dashboard/reports": ["finance.access"],
   "/dashboard/education": ["education.manage"],
+  // Seeing only. Changing a result goes by role: see lib/data/madrasa.ts.
+  "/dashboard/madrasa": ["madrasa.view"],
   "/dashboard/welfare": ["welfare.view_sensitive"],
   "/dashboard/marriage": ["committee.manage"],
   "/dashboard/youth": ["households.manage"],
@@ -24,7 +26,7 @@ export const SECTION_ACCESS: Record<string, readonly string[]> = {
 };
 
 /** Why someone who once had access is kept out. Matches private.role_access() in the database. */
-export type ClosedReason = "term_ended" | "suspended" | "awaiting_approval" | "removed";
+export type ClosedReason = "term_ended" | "suspended" | "awaiting_approval" | "declined" | "removed";
 
 /** Today in India as YYYY-MM-DD, compared with a term's last day. */
 export function isTermOver(termEnd: string | null | undefined): boolean {

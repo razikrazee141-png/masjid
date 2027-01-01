@@ -13,6 +13,7 @@ export const ALL_PERMISSIONS = [
   { code: "education.manage", label: "Manage Education", category: "Education" },
   { code: "welfare.view_sensitive", label: "Sensitive Welfare", category: "Welfare" },
   { code: "prayer.manage", label: "Manage Prayer", category: "Activities" },
+  { code: "madrasa.view", label: "See Madrasa Results", category: "Education" },
   { code: "masjid.settings", label: "Masjid Settings", category: "Admin" },
 ] as const;
 
@@ -30,6 +31,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
     "committee.manage",
     "households.manage",
     "education.manage",
+    "madrasa.view",
     "welfare.view_sensitive",
     "prayer.manage",
     "masjid.settings",
@@ -45,8 +47,9 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
     "prayer.manage",
   ],
   treasurer: ["records.view", "records.create", "records.edit", "reports.generate", "finance.access"],
-  imam: ["records.view", "announcements.manage", "prayer.manage"],
-  education_coordinator: ["records.view", "records.create", "records.edit", "reports.generate", "education.manage"],
+  imam: ["records.view", "announcements.manage", "prayer.manage", "madrasa.view"],
+  sadar_muallim: ["records.view", "madrasa.view"],
+  education_coordinator: ["records.view", "records.create", "records.edit", "reports.generate", "education.manage", "madrasa.view"],
   welfare_coordinator: ["records.view", "records.create", "records.edit", "reports.generate", "welfare.view_sensitive", "requests.approve"],
   committee_member: ["records.view"],
 };

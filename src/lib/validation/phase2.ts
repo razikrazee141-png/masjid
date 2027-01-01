@@ -46,6 +46,7 @@ export const committeeMemberSchema = z.object({
     "secretary",
     "treasurer",
     "imam",
+    "sadar_muallim",
     "education_coordinator",
     "welfare_coordinator",
     "committee_member",

@@ -42,23 +42,5 @@ export const adminProfileSchema = z.object({
   preferred_language: z.enum(["en", "ar", "kn", "ml"]).default("en"),
 });
 
-export const committeeInviteSchema = z.object({
-  full_name: z.string().trim().min(2, "Name is required.").max(120),
-  phone: phoneSchema,
-  role_code: z.enum([
-    "president",
-    "secretary",
-    "treasurer",
-    "imam",
-    "education_coordinator",
-    "welfare_coordinator",
-    "committee_member",
-  ]),
-  designation: z.string().trim().min(2, "Designation is required.").max(100),
-  address: z.string().trim().max(300).optional().or(z.literal("")),
-  responsibilities: z.string().trim().max(400).optional().or(z.literal("")),
-});
-
 export type MasjidRegistrationInput = z.infer<typeof masjidRegistrationSchema>;
 export type AdminProfileInput = z.infer<typeof adminProfileSchema>;
-export type CommitteeInviteInput = z.infer<typeof committeeInviteSchema>;

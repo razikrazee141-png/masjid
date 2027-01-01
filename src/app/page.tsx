@@ -52,9 +52,6 @@ export default function HomePage() {
             <Link href="/mobile" className="hidden text-sm text-slate-700 hover:text-brand-900 md:inline">
               Jamaat view
             </Link>
-            <Link href="/platform" className="hidden text-sm text-slate-700 hover:text-brand-900 md:inline">
-              Platform console
-            </Link>
             <Link href="/login">
               <Button variant="outline">Sign in</Button>
             </Link>

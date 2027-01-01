@@ -20,6 +20,8 @@ That file is these migrations joined in order. Rebuild it if you change one:
 8. `20261230000001_backend_integration.sql`
 9. `20261231000001_access_ends.sql`
 10. `20261231000002_password_logins.sql`
+11. `20270101000001_madrasa_results.sql`
+12. `20270102000001_platform_console.sql`
 
 On a project that already has the earlier ones, run only the new files.
 
@@ -46,12 +48,12 @@ Run this in the SQL Editor with your own number, country code first, and a first
 select private.set_platform_admin('919876543210', 'a-first-password');
 ```
 
-Sign in at `/login`. The app asks you to choose your own password. If you are ever locked out, run it again. Open `/platform` to create logins and approve masjids.
+Sign in at `/login`. The app asks you to choose your own password. If you are ever locked out, run it again. Open `/platform` to create logins, approve masjids and record payments.
 
 ## 6. Register the masjid
 1. At `/platform`, create a login for the masjid's main admin and give them the first password.
-2. They sign in at `/login`, choose their own password and complete onboarding.
-3. You approve the masjid at `/platform`.
+2. They sign in at `/login`, choose their own password and send the registration form.
+3. You approve or decline it at `/platform`, under **Waiting for approval**. Until then it is not counted as registered and nobody can open it, the admin included. The 30-day free trial starts when you approve.
 4. The admin adds families and committee members, then presses **Create login** for each person: on the Committee page, or on the family's page.
 5. The admin hands over the first password, which is shown once. Committee members reach the dashboard; families reach `/mobile`.
 
@@ -61,7 +63,19 @@ Sign in at `/login`. The app asks you to choose your own password. If you are ev
 - Nobody can reset someone whose role they may not assign. A secretary cannot reset the treasurer.
 - Someone with a login from another masjid, or who registered a masjid, can only be reset at `/platform`.
 
+**Forgot password?** on the sign-in page puts a request at the top of `/platform`. Send the new password only to the number shown there.
+
+## Subscriptions
+There is no payment gateway. When a masjid pays you, open it at `/platform` and press **Record a payment**.
+
+- Time that is left is kept: a year paid early starts when the current period ends.
+- The newest payment can be cancelled. The end date goes back to what it was.
+- The masjid's admin sees a notice from 14 days before the end.
+- Nothing closes by itself when a subscription ends. Press **Suspend** to stop a masjid.
+- Plan limits on households and committee members are not enforced.
+
 ## Good to know
+- Only the Imam and the Sadar Muallim can add or change madrasa results. The super admin cannot.
 - Sample data is not copied to Supabase. Every masjid starts empty, with five default funds.
 - Prayer times stay hidden from members until the masjid saves its own.
 - A committee invitation lasts 60 days.

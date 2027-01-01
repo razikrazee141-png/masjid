@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, Phone } from "lucide-react";
+import { ForgotPassword } from "@/components/auth/forgot-password";
 import { createClient } from "@/lib/supabase/client";
 import { completeSignInAction, demoSignInAction } from "@/app/actions/onboarding";
 import { Button } from "@/components/ui/button";
@@ -172,11 +173,12 @@ export function LoginForm({
         </Button>
         {configured && (
           <p className="text-center text-sm text-slate-600">
-            First time here, or forgot your password? Ask your masjid office. To register a new
-            masjid, ask the app administrator for a login.
+            First time here? Ask your masjid office for a login. To register a new masjid, ask the
+            app administrator.
           </p>
         )}
       </form>
+      {configured && <ForgotPassword phone={phone} />}
     </div>
   );
 }

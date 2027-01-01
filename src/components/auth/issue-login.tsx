@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Copy, KeyRound, MessageCircle } from "lucide-react";
 import { issueLoginAction, issuePlatformLoginAction } from "@/app/actions/logins";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
 
 interface Issued {
   phone: string;
@@ -58,10 +57,13 @@ export function IssueLoginButton({
   name,
   phone,
   hasLogin,
+  platform = false,
 }: {
   name: string;
   phone: string;
   hasLogin: boolean;
+  /** Issued by the platform admin, for any masjid. */
+  platform?: boolean;
 }) {
   const router = useRouter();
   const [issued, setIssued] = React.useState<Issued | null>(null);
@@ -77,7 +79,7 @@ export function IssueLoginButton({
     }
     setError(null);
     setLoading(true);
-    const res = await issueLoginAction(phone);
+    const res = await (platform ? issuePlatformLoginAction : issueLoginAction)(phone);
     setLoading(false);
     if (res.ok) setIssued(res);
     else setError(res.error);
@@ -106,56 +108,5 @@ export function IssueLoginButton({
         </p>
       )}
     </div>
-  );
-}
-
-export function PlatformLoginForm() {
-  const [phone, setPhone] = React.useState("");
-  const [issued, setIssued] = React.useState<Issued | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (
-      !window.confirm(
-        `Create a login for ${phone}? If this number already has one, its old password stops working.`
-      )
-    ) {
-      return;
-    }
-    setError(null);
-    setLoading(true);
-    const res = await issuePlatformLoginAction(phone);
-    setLoading(false);
-    if (res.ok) {
-      setIssued(res);
-      setPhone("");
-    } else setError(res.error);
-  }
-
-  if (issued) return <IssuedLogin issued={issued} onDone={() => setIssued(null)} />;
-  return (
-    <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-2">
-      <div className="min-w-56 flex-1 space-y-1">
-        <Label htmlFor="platform-phone">Mobile number</Label>
-        <Input
-          id="platform-phone"
-          type="tel"
-          placeholder="+91 98765 43210"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          required
-        />
-      </div>
-      <Button type="submit" disabled={loading}>
-        {loading ? "Saving…" : "Create login"}
-      </Button>
-      {error && (
-        <p role="alert" className="w-full text-sm text-red-700">
-          {error}
-        </p>
-      )}
-    </form>
   );
 }

@@ -28,6 +28,12 @@ export function TenantStatusActions({
     ) {
       return;
     }
+    if (
+      next === "archived" &&
+      !window.confirm("Decline this registration? You can still approve it later. They can also send a new one.")
+    ) {
+      return;
+    }
     setLoading(true);
     const result = await updateMasjidStatusAction(masjidId, next);
     setLoading(false);
@@ -49,7 +55,12 @@ export function TenantStatusActions({
           disabled={loading}
           onClick={() => changeStatus("active")}
         >
-          {currentStatus === "pending" ? "Approve" : "Restore access"}
+          {currentStatus === "suspended" ? "Restore access" : "Approve"}
+        </Button>
+      )}
+      {currentStatus === "pending" && (
+        <Button size="sm" variant="outline" disabled={loading} onClick={() => changeStatus("archived")}>
+          Decline
         </Button>
       )}
       {currentStatus === "active" && (

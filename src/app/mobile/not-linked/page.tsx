@@ -21,7 +21,12 @@ function closedMessage(reason: ClosedReason, masjidName: string) {
     case "awaiting_approval":
       return {
         title: "Waiting for approval",
-        text: `${masjidName} has registered and is waiting to be approved. You can use the app after that.`,
+        text: `Your request to register ${masjidName} has been sent. The app opens as soon as the app administrator approves it.`,
+      };
+    case "declined":
+      return {
+        title: "Registration not approved",
+        text: `The app administrator did not approve ${masjidName}. Contact them if you have questions, or send a new request with corrected details.`,
       };
     case "removed":
       return {
@@ -58,7 +63,7 @@ export default async function NotLinkedPage() {
           >
             Check again
           </Link>
-          {(!closed || ctx.closed?.reason === "removed") && (
+          {(!closed || ctx.closed?.reason === "removed" || ctx.closed?.reason === "declined") && (
             <Link
               href="/onboarding"
               className="flex h-12 items-center justify-center rounded-full font-semibold text-teal-800 hover:bg-teal-50"

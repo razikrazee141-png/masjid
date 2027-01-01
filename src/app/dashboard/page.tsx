@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Clock,
   FileBarChart2,
+  BookOpenCheck,
   GraduationCap,
   HandCoins,
   HeartHandshake,
@@ -29,8 +30,10 @@ import { canOpen } from "@/lib/auth/access";
 import { requireSection } from "@/lib/auth/guard";
 import { getPrayerSchedule, listAnnouncements, listEvents, listTasks } from "@/lib/data/activities";
 import { getFinance } from "@/lib/data/finance";
+import { getOwnSubscription } from "@/lib/data/platform";
 import { listDigitalIds, listHouseholds, listMembers } from "@/lib/data/people";
-import { formatMonth } from "@/lib/format";
+import { formatDay, formatMonth } from "@/lib/format";
+import { subscriptionState } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 
 /** Marriage, youth and the assistant are in the menu; ten keeps this to two tidy rows. */
@@ -45,6 +48,7 @@ const SHORTCUTS = [
   { href: "/dashboard/education", label: "Education", icon: GraduationCap },
   { href: "/dashboard/welfare", label: "Welfare", icon: HeartHandshake },
   { href: "/dashboard/properties", label: "Property", icon: Building },
+  { href: "/dashboard/madrasa", label: "Results", icon: BookOpenCheck },
   { href: "/dashboard/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -54,7 +58,7 @@ export default async function DashboardPage() {
   const seesFinance = can("finance.access");
   const seesHouseholds = can("households.manage");
   const seesAllTasks = can("committee.manage");
-  const [prayer, finance, upcoming, notices, tasks, households, members, digitalIds] =
+  const [prayer, finance, upcoming, notices, tasks, households, members, digitalIds, subscription] =
     await Promise.all([
       getPrayerSchedule(ctx.masjidId),
       getFinance(ctx),
@@ -64,6 +68,7 @@ export default async function DashboardPage() {
       seesHouseholds ? listHouseholds(ctx.masjidId) : [],
       seesHouseholds ? listMembers(ctx.masjidId) : [],
       seesHouseholds ? listDigitalIds(ctx.masjidId) : [],
+      ctx.roleCode === "masjid_super_admin" ? getOwnSubscription(ctx.masjidId) : null,
     ]);
 
   const events = upcoming.slice(0, 3);
@@ -103,10 +108,16 @@ export default async function DashboardPage() {
           {!ctx.configured && <Badge variant="gold">Local Preview</Badge>}
         </div>
 
-        {ctx.masjidStatus !== "active" && (
+        {subscription && ["trial", "paid"].includes(subscriptionState(subscription)) && (
+          <p className="text-sm text-slate-700">
+            Your plan: <span className="font-semibold text-brand-900">{subscription.planName}</span>, until{" "}
+            {formatDay(subscription.end)}
+          </p>
+        )}
+        {subscription && ["ending", "ended"].includes(subscriptionState(subscription)) && (
           <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900">
-            This masjid is waiting for approval. You can set it up now; your committee and families can
-            sign in once it is approved.
+            Your plan, {subscription.planName}, {subscriptionState(subscription) === "ended" ? "ended" : "ends"} on {formatDay(subscription.end)}.
+            Contact the app administrator to renew it.
           </p>
         )}
 

@@ -1,87 +1,50 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MasjidLogo } from "@/components/brand/masjid-logo";
+import { HeaderSignOutButton } from "@/components/mobile/sign-out-button";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { getTenantContext } from "@/lib/auth/session";
 import { getShellContext } from "@/lib/auth/shell-context";
-import { getDemoSession, getDemoState } from "@/lib/demo/store";
-import { isSupabaseConfigured } from "@/lib/utils";
 
 export default async function OnboardingPage() {
-  const configured = isSupabaseConfigured();
-
-  // Office holders already belong to a masjid; registration is not for them.
-  const { roleCode } = await getShellContext();
-  if (roleCode && roleCode !== "masjid_super_admin") redirect("/dashboard");
-
-  let initialPhone = "";
-  let initialFullName = "";
-  let primaryMasjid: { id: string; name: string; masjid_code: string } | null = null;
-
-  if (!configured) {
-    const demoSession = await getDemoSession();
-    const demoState = getDemoState();
-    initialPhone = demoSession?.phone ?? "+91 98765 43210";
-    initialFullName = demoSession
-      ? (demoState.profiles[demoSession.userId]?.full_name ?? "")
-      : "";
-    const userMasjid = demoSession
-      ? demoState.masjids.find((m) => m.created_by === demoSession.userId) ?? null
-      : null;
-    if (userMasjid) {
-      primaryMasjid = {
-        id: userMasjid.id,
-        name: userMasjid.name,
-        masjid_code: userMasjid.masjid_code,
-      };
-    }
-  } else {
-    const context = await getTenantContext();
-    if (!context) {
-      redirect("/login?next=/onboarding");
-    }
-    initialPhone = context.phone ?? "";
-    initialFullName = context.profile?.full_name ?? "";
-    const m = context.masjids[0]?.masjid ?? null;
-    if (m) {
-      primaryMasjid = { id: m.id, name: m.name, masjid_code: m.masjid_code };
-    }
+  const ctx = await getShellContext();
+  if (!ctx.signedIn && ctx.configured) redirect("/login?next=/onboarding");
+  // Registration is only for people who have no masjid open or waiting.
+  if (ctx.masjidId && ctx.signedIn && (ctx.configured || ctx.roleCode !== "masjid_super_admin")) {
+    redirect("/dashboard");
   }
+  if (ctx.closed?.reason === "awaiting_approval") redirect("/mobile/not-linked");
 
+  const phone = ctx.userPhone ?? "";
   return (
     <div className="teal-wash min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+      <header className="bg-brand-900">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/">
-              <MasjidLogo />
+              <MasjidLogo tone="light" />
             </Link>
-            {!configured && <Badge variant="gold" className="hidden sm:inline-flex">Local preview</Badge>}
+            {!ctx.configured && (
+              <Badge variant="gold" className="hidden sm:inline-flex">
+                Local preview
+              </Badge>
+            )}
           </div>
-          <Link href="/dashboard">
-            <Button variant="ghost" size="sm">
-              Dashboard
-            </Button>
-          </Link>
+          <HeaderSignOutButton configured={ctx.configured} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <div>
-          <h1 className="font-display text-[1.75rem] leading-tight text-brand-900">
-            Masjid Onboarding &amp; Setup
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Complete each step to open your masjid workspace.
+          <h1 className="font-display text-2xl text-brand-900">Register your masjid</h1>
+          <p className="mt-1 text-slate-700">
+            Send your details. Your masjid is registered once the app administrator approves them.
           </p>
         </div>
-
         <OnboardingWizard
-          initialPhone={initialPhone}
-          initialFullName={initialFullName}
-          existingMasjid={primaryMasjid}
+          initialPhone={phone}
+          // Without a saved name the context falls back to the number or a placeholder.
+          initialFullName={/^\+?\d|^Administrator$|^Preview Admin$/.test(ctx.userName) ? "" : ctx.userName}
         />
       </main>
     </div>

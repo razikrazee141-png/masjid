@@ -18,8 +18,10 @@ import { IconDisc, MobileCard } from "@/components/mobile/mobile-card";
 import { MobileShell } from "@/components/mobile/mobile-shell";
 import { NextPrayerCard } from "@/components/mobile/next-prayer-card";
 import { getPrayerSchedule, listAnnouncements, listEvents } from "@/lib/data/activities";
+import { listFamilyResults } from "@/lib/data/madrasa";
 import { getMobileMember } from "@/lib/data/member";
 import { formatDay, formatMonth, initials } from "@/lib/format";
+import { resultTotal } from "@/lib/madrasa";
 import { buildCustomWhatsappUrl } from "@/lib/whatsapp";
 
 const SHORTCUTS = [
@@ -37,13 +39,18 @@ const SHORTCUTS = [
 
 export default async function MobileHomePage() {
   const { masjid, household, members, name, isSample, dues, committee } = await getMobileMember();
-  const [prayer, notices, events] = await Promise.all([
+  const [prayer, notices, events, results] = await Promise.all([
     getPrayerSchedule(masjid.id),
     listAnnouncements(masjid.id),
     listEvents(masjid.id, { upcoming: true }),
+    listFamilyResults(
+      masjid.id,
+      members.map((m) => m.id)
+    ),
   ]);
   const notice = notices[0];
   const event = events[0];
+  const result = results[0];
   const imam = committee.find((c) => c.role_code === "imam");
   const due = dues[0];
   const today = new Date().toLocaleDateString("en-IN", {
@@ -171,6 +178,21 @@ export default async function MobileHomePage() {
           </MobileCard>
         )}
       </div>
+
+      {result && (
+        <Link href="/mobile/results" className="block">
+          <MobileCard className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-600">Latest madrasa result</p>
+              <p className="mt-0.5 font-semibold text-slate-900">{result.student_name}</p>
+              <p className="text-sm text-slate-600">{result.exam_name}</p>
+            </div>
+            <p className="shrink-0 text-2xl font-bold tabular-nums text-teal-800">
+              {resultTotal(result.subjects).percent}%
+            </p>
+          </MobileCard>
+        </Link>
+      )}
 
       {notice && (
         <Link href="/mobile/announcements" className="block">

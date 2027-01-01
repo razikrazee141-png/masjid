@@ -1,7 +1,7 @@
 # Phase 8 — Security Testing & Production Deployment Checklist
 
 ## 1. Multi-Tenant & RLS Verification (Run After Connecting Supabase)
-- [ ] Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md): all 10 migrations, in order, on a dedicated project.
+- [ ] Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md): all 12 migrations, in order, on a dedicated project.
 - [ ] Run Supabase Advisors (`get_advisors` / `supabase db advisors`) and verify zero critical warnings.
 - [ ] Verify Tenant A (`masjid_id = A`) **cannot** `SELECT`, `INSERT`, `UPDATE`, or `DELETE` any row belonging to Tenant B (`masjid_id = B`) on:
   - `households`, `household_members`, `digital_ids`

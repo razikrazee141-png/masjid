@@ -149,7 +149,12 @@ export const getTenantContext = cache(async (): Promise<TenantContext | null> =>
     // An office comes before plain membership when someone has both.
     .sort((x, y) => Number(x.roleCode === "jamaat_member") - Number(y.roleCode === "jamaat_member"));
 
-  const shut = masjids.length === 0 ? access.find((a) => a.access !== "open") : undefined;
+  const shut = masjids.length === 0
+    ? access
+      .filter((a) => a.access !== "open")
+      // A new request matters more than one that was declined before it.
+      .sort((a, b) => Number(a.access === "declined") - Number(b.access === "declined"))[0]
+    : undefined;
 
   // my_role_access lists only roles still held, so a removal shows as a role that was switched off.
   let removed = false;

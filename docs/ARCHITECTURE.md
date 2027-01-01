@@ -17,10 +17,11 @@ Every Masjid is a tenant identified by `masjids.id` (`uuid`) and a unique human-
 4. Secretary
 5. Treasurer
 6. Imam
-7. Education Coordinator
-8. Welfare Coordinator
-9. Committee Member
-10. Jamaat Member
+7. Sadar Muallim
+8. Education Coordinator
+9. Welfare Coordinator
+10. Committee Member
+11. Jamaat Member
 
 Permissions can be customized per member via `custom_grant_permissions` and `custom_deny_permissions` on `user_masjid_roles`.
 
@@ -32,7 +33,11 @@ Permissions can be customized per member via `custom_grant_permissions` and `cus
    - 30-day `free_trial` row in `subscriptions`
    - `user_masjid_roles` assigning the creator as `masjid_super_admin`
    - `audit_logs` record (`masjid.created`)
-4. User completes Super Admin profile (`profiles`) and queues committee invitations (`committee_invitations`).
+4. `private.role_access()` keeps everyone out, the creator included, until a platform admin sets the status to `active` (`archived` means declined). `private.start_trial()` restarts the 30-day trial at the first approval.
+
+## Platform Console
+- `/platform` reads masjids, subscriptions and payments, plus office holders' names and numbers through `private.platform_people()`. It never reads a masjid's families, money or welfare records.
+- `public.request_password()` is the one `SECURITY DEFINER` function in `public`: it runs before sign-in, always answers the same, and keeps one row per account.
 
 ## Connected Mobile App Strategy (Phase 6)
 - The Next.js backend hosts Server Actions and authenticated API routes backed by Supabase.

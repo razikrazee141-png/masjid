@@ -11,6 +11,7 @@ import {
   CalendarDays,
   FileBarChart2,
   Gem,
+  BookOpenCheck,
   GraduationCap,
   HeartHandshake,
   Home,
@@ -73,6 +74,7 @@ const NAV_GROUPS: Array<{ title: string | null; items: NavItem[] }> = [
     title: "Services",
     items: [
       { label: "Education", href: "/dashboard/education", icon: GraduationCap, keywords: "scholarship student" },
+      { label: "Madrasa results", href: "/dashboard/madrasa", icon: BookOpenCheck, keywords: "exam marks student madrasah" },
       { label: "Welfare", href: "/dashboard/welfare", icon: HeartHandshake, keywords: "charity assistance" },
       { label: "Marriage", href: "/dashboard/marriage", icon: Gem, keywords: "nikah" },
       { label: "Youth & employment", href: "/dashboard/youth", icon: Briefcase, keywords: "jobs" },
@@ -88,6 +90,7 @@ const BAR_ITEMS: NavItem[] = [
   { label: "Prayer", href: "/dashboard/prayer", icon: CalendarDays },
   { label: "Notices", href: "/dashboard/communication", icon: Bell },
   { label: "Education", href: "/dashboard/education", icon: GraduationCap },
+  { label: "Results", href: "/dashboard/madrasa", icon: BookOpenCheck },
   { label: "Welfare", href: "/dashboard/welfare", icon: HeartHandshake },
   { label: "Reports", href: "/dashboard/reports", icon: FileBarChart2 },
 ];
@@ -233,7 +236,7 @@ export function AdminShell({
               className="flex items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-white/8 hover:text-white"
             >
               <ShieldCheck className="h-4 w-4 text-gold-400" />
-              Platform console
+              All masjids
             </Link>
           )}
           <button

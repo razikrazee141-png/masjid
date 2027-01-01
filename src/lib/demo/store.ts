@@ -107,6 +107,7 @@ export const ALL_PERMISSIONS = [
   { code: "education.manage", label: "Manage Education", category: "Education" },
   { code: "welfare.view_sensitive", label: "Sensitive Welfare", category: "Welfare" },
   { code: "prayer.manage", label: "Manage Prayer", category: "Activities" },
+  { code: "madrasa.view", label: "See Madrasa Results", category: "Education" },
   { code: "masjid.settings", label: "Masjid Settings", category: "Admin" },
 ] as const;
 
@@ -124,6 +125,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
     "committee.manage",
     "households.manage",
     "education.manage",
+    "madrasa.view",
     "welfare.view_sensitive",
     "prayer.manage",
     "masjid.settings",
@@ -139,8 +141,9 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[]> = {
     "prayer.manage",
   ],
   treasurer: ["records.view", "records.create", "records.edit", "reports.generate", "finance.access"],
-  imam: ["records.view", "announcements.manage", "prayer.manage"],
-  education_coordinator: ["records.view", "records.create", "records.edit", "reports.generate", "education.manage"],
+  imam: ["records.view", "announcements.manage", "prayer.manage", "madrasa.view"],
+  sadar_muallim: ["records.view", "madrasa.view"],
+  education_coordinator: ["records.view", "records.create", "records.edit", "reports.generate", "education.manage", "madrasa.view"],
   welfare_coordinator: ["records.view", "records.create", "records.edit", "reports.generate", "welfare.view_sensitive", "requests.approve"],
   committee_member: ["records.view"],
 };
@@ -182,19 +185,6 @@ const DEFAULT_PLANS: PlanRow[] = [
     max_households: 1000,
     max_committee_members: 40,
     features: { mobile_app: true, digital_id: true, reports: true, whatsapp: true },
-    is_active: true,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "plan-enterprise",
-    code: "enterprise",
-    name: "Enterprise Plan",
-    description: "Unlimited households, custom roles, priority support, and advanced analytics.",
-    monthly_price_inr: 2499,
-    annual_price_inr: 24990,
-    max_households: null,
-    max_committee_members: null,
-    features: { mobile_app: true, digital_id: true, reports: true, custom_roles: true },
     is_active: true,
     created_at: new Date().toISOString(),
   },
@@ -454,6 +444,20 @@ export function getDemoState(): DemoState {
           permissions: [...ROLE_DEFAULT_PERMISSIONS.imam],
           created_at: now,
         },
+        {
+          id: "com-demo-5",
+          masjid_id: "demo-masjid-1",
+          full_name: "Maulana Yunus Qasmi",
+          phone: "+919845000105",
+          designation: "Sadar Muallim",
+          role_code: "sadar_muallim",
+          responsibilities: "Madrasa teaching, exams and results",
+          term_start: "2025-01-01",
+          term_end: null,
+          is_active: true,
+          permissions: [...ROLE_DEFAULT_PERMISSIONS.sadar_muallim],
+          created_at: now,
+        },
       ],
       digitalIds: [
         {
@@ -475,13 +479,15 @@ export async function getActiveDemoMasjid(): Promise<MasjidRow> {
   const session = await getDemoSession();
   const state = getDemoState();
   if (session) {
-    const owned = state.masjids.find((m) => m.created_by === session.userId);
+    const owned = state.masjids.find(
+      (m) => m.created_by === session.userId && m.status === "active"
+    );
     if (owned) return owned;
     const office = getDemoCommitteeRecord(session);
     const served = state.masjids.find((m) => m.id === office?.masjid_id);
     if (served) return served;
   }
-  return state.masjids[0];
+  return state.masjids.find((m) => m.status === "active") ?? state.masjids[0];
 }
 
 function isOfficeOpen(c: DemoCommitteeMember): boolean {
@@ -495,7 +501,16 @@ export function getDemoClosedAccess(
 ): { reason: ClosedReason; masjidName: string } | null {
   if (!session || getDemoCommitteeRecord(session) || isDemoJamaatMember(session)) return null;
   const state = getDemoState();
-  if (state.masjids.some((m) => m.created_by === session.userId)) return null;
+  const own = state.masjids.filter((m) => m.created_by === session.userId);
+  if (own.some((m) => m.status === "active")) return null;
+  if (own.length > 0) {
+    // Newest first, so a new request comes before one that was declined.
+    const { status, name } = own[0];
+    return {
+      reason: status === "pending" ? "awaiting_approval" : status === "archived" ? "declined" : "suspended",
+      masjidName: name,
+    };
+  }
   const office = state.committee.find((c) => c.phone === session.phone);
   const family = state.households.find((h) => h.phone === session.phone)
     ?? state.members.find((m) => m.phone === session.phone);
@@ -642,30 +657,6 @@ export function upsertDemoProfile(params: {
     updated_at: now,
   };
   state.profiles[params.auth_user_id] = row;
-  return row;
-}
-
-export function addDemoInvitation(params: {
-  masjid_id: string;
-  full_name: string;
-  phone: string;
-  role_code: string;
-  designation: string;
-  responsibilities: string | null;
-}): DemoInvitation {
-  const state = getDemoState();
-  const row: DemoInvitation = {
-    id: `demo-inv-${Date.now()}`,
-    masjid_id: params.masjid_id,
-    full_name: params.full_name,
-    phone: params.phone,
-    role_code: params.role_code,
-    designation: params.designation,
-    responsibilities: params.responsibilities,
-    status: "pending",
-    created_at: new Date().toISOString(),
-  };
-  state.invitations.unshift(row);
   return row;
 }
 
